@@ -64,7 +64,10 @@ def check_bkm_hp():
     for sgn in (+1, -1):
         M = mp.matrix([[k_pm(lam[i] / lam[j], sgn) / lam[j] for j in range(4)] for i in range(4)])
         evals = mp.eigsy(M, eigvals_only=True)
+        minors = [mp.det(M[:m, :m]) for m in range(1, 5)]
+        assert all(d > 0 for d in minors), f"Nonpositive Schur minor for sgn={sgn}: {minors}"
         print(f"HP_BKM_schur_min_eval_sgn{sgn} = {mp.nstr(min(evals), 15)}")
+        print(f"HP_BKM_schur_minors_sgn{sgn} = {[mp.nstr(d, 12) for d in minors]}")
         assert min(evals) > mp.mpf("1e-6")
 
     print(f"HP_BKM_c_ln4 = {mp.nstr(c_gam, 30)}")

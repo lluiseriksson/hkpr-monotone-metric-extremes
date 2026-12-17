@@ -45,7 +45,7 @@ def assert_ast_zero_float(filepath: str) -> tuple[int, int, int]:
 def interval_ln_pos(x: Fraction, terms: int = 24) -> tuple[Fraction, Fraction]:
     """Rigorous rational interval [lo, hi] containing ln(x) for rational x > 0.
 
-    Uses range reduction x = 2^k * r with r in [2/3, 4/3] and arctanh series
+    Uses range reduction x = 2^k * r with r in [3/4, 3/2] and arctanh series
     ln(r) = 2 * sum_{j>=0} y^{2j+1} / (2j+1), y = (r-1)/(r+1), |y| <= 1/5 < 1.
     """
     assert x > 0
@@ -561,6 +561,9 @@ def main() -> int:
     for (D, roots), coeffs in ext["family_table"].items():
         if D <= 4:
             print(f"EXT_D{D}_roots_{roots} = {[str(x) for x in coeffs]}")
+    z_d2 = Fraction(3, 4) + Fraction(4, 5) + Fraction(4, 17)
+    assert z_d2 == Fraction(607, 340)
+    print(f"EXT_D2_Z_nu_1_4 = {z_d2} ({fmt_down(z_d2, 12)})")
     print("VERIFY_ZERO_FLOAT_ALL_PASS")
     return 0
 
