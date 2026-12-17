@@ -1,0 +1,11 @@
+name = "hkpr"
+version = "0.1.0"
+defaultTargets = ["HKPR", "AuditAxioms"]
+
+[[lean_lib]]
+name = "HKPR"
+moreLeanArgs = ["-DwarningAsError=true"]
+
+[[lean_lib]]
+name = "AuditAxioms"
+moreLeanArgs = ["-DwarningAsError=true"]
