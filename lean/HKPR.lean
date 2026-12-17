@@ -490,4 +490,16 @@ theorem extremality_scalar_uniqueness
       have hxs : xs = ys := ih ys hscale.2
       rw [hxy, hxs]
 
+
+/-- Exact rational intermediate identities for Sections 3 and 4:
+      4/3 - (5/12)*(1000/924) = 2446/2772 = 1223/1386 > 4/5,
+      1 - (1/3)*(1 + 1000/924) = 212/693 > 3/10,
+      (33/20)/(3/5) = 11/4 < 8. -/
+theorem paper_rational_identities :
+    (4 * 924 * 4 - 5 * 1000 = 2446 * 4) ∧
+    (2446 = 1223 * 2) ∧ (2772 = 1386 * 2) ∧ (1223 * 5 > 4 * 1386) ∧
+    (924 * 3 - (924 + 1000) = 212 * 4) ∧ (212 * 10 > 3 * 693) ∧
+    (33 * 5 = 11 * 15) ∧ (20 * 3 = 4 * 15) ∧ (11 < 4 * 8) :=
+  ⟨rfl, rfl, rfl, by decide, rfl, by decide, rfl, rfl, by decide⟩
+
 end HKPR

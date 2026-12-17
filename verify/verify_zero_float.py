@@ -482,45 +482,87 @@ def verify_all_order_extreme_points() -> dict:
     }
 
 
+def fmt_down(q: Fraction, digits: int = 12) -> str:
+    """Exact downward-rounded (floor) decimal string: parsed value <= q."""
+    scale = 10 ** digits
+    # Python integer floor division // always rounds toward -infinity
+    scaled = (q.numerator * scale) // q.denominator
+    sign = "-" if scaled < 0 else ""
+    a = abs(scaled)
+    return f"{sign}{a // scale}.{a % scale:0{digits}d}"
+
+
+def fmt_up(q: Fraction, digits: int = 12) -> str:
+    """Exact upward-rounded (ceiling) decimal string: parsed value >= q."""
+    scale = 10 ** digits
+    # ceil(a / b) = -((-a) // b) for b > 0
+    scaled = -((-q.numerator * scale) // q.denominator)
+    sign = "-" if scaled < 0 else ""
+    a = abs(scaled)
+    return f"{sign}{a // scale}.{a % scale:0{digits}d}"
+
+
+def verify_dual_wyd_endpoint_rational() -> None:
+    """Exact rational identity k_hat_{3/2}^{WYD}(s^2) = (3/4)*(1/s) + (1/4)*k_{3/2}^{PD}(s^2) for s > 0."""
+    for s in [Fraction(1, 3), Fraction(1, 2), Fraction(2, 3), Fraction(2), Fraction(3), Fraction(5, 2)]:
+        x = s * s
+        # k_hat_{3/2}^{WYD}(x) = (3/4) * s^{-1} * (1 - x)^2 / ((1 - s^3)*(1 - s))
+        lhs = Fraction(3, 4) * (Fraction(1) / s) * ((1 - x) ** 2) / ((1 - s ** 3) * (1 - s))
+        k_pd_32 = Fraction(3) / (1 + s + x)
+        rhs = Fraction(3, 4) * (Fraction(1) / s) + Fraction(1, 4) * k_pd_32
+        assert lhs == rhs, f"Dual WYD q=1/2 identity failed at s={s}: {lhs} vs {rhs}"
+
+
+def verify_extra_paper_rationals() -> None:
+    """Verify exact rational intermediate inequalities displayed in Sections 3 and 4."""
+    # Section 3 Step 3: 4/3 - (5/12)*(1000/924) == 2446/2772 == 1223/1386 > 4/5
+    bkm_lown_exact = Fraction(4, 3) - Fraction(5, 12) * Fraction(1000, 924)
+    assert bkm_lown_exact == Fraction(1223, 1386)
+    assert bkm_lown_exact > Fraction(4, 5)
+    # Section 3 Step 3: 1 - (1/3)*(1 + 1000/924) == 212/693 > 3/10
+    bkm_four_exact = Fraction(1) - Fraction(1, 3) * (Fraction(1) + Fraction(1000, 924))
+    assert bkm_four_exact == Fraction(212, 693)
+    assert bkm_four_exact > Fraction(3, 10)
+    # Section 4 Step 3: e^{1/2} < 33/20, 1 - e^{-1} > 3/5 => ratio < 11/4 < 8
+    e1_lo, e1_hi = interval_exp_nonneg(Fraction(1), terms=26)
+    eh_lo, eh_hi = interval_exp_nonneg(Fraction(1, 2), terms=24)
+    em1_lo, em1_hi = interval_inv((e1_lo, e1_hi))
+    assert eh_hi < Fraction(33, 20)
+    assert Fraction(1) - em1_hi > Fraction(3, 5)
+    assert Fraction(33, 20) / Fraction(3, 5) == Fraction(11, 4)
+    assert Fraction(11, 4) < Fraction(8)
+
+
 def main() -> int:
     ast_counts = assert_ast_zero_float(__file__)
     bkm = verify_bkm_witness()
     stl = verify_stolarsky_witness()
     ext = verify_all_order_extreme_points()
+    verify_dual_wyd_endpoint_rational()
+    verify_extra_paper_rationals()
 
     print(f"AST_ZERO_FLOAT = {ast_counts}")
-    print(f"BKM_c_ln4_interval = [{float_str(bkm['c_lo'])}, {float_str(bkm['c_hi'])}]")
-    print(f"BKM_eps_max_interval = [{float_str(bkm['eps_max_lo'])}, {float_str(bkm['eps_max_hi'])}]")
-    print(f"BKM_eps_1_3_fourier_margin_lb = {float_str(bkm['four_margin_lo'])}")
-    print(f"BKM_eps_1_3_lowner_margin_lb = {float_str(bkm['lown_margin_lo'])}")
-    print(f"BKM_k_plus_at_2 = [{float_str(bkm['kp2'][0])}, {float_str(bkm['kp2'][1])}]")
-    print(f"BKM_k_minus_at_2 = [{float_str(bkm['km2'][0])}, {float_str(bkm['km2'][1])}]")
+    print(f"BKM_c_ln4_interval = [{fmt_down(bkm['c_lo'])}, {fmt_up(bkm['c_hi'])}]")
+    print(f"BKM_eps_max_interval = [{fmt_down(bkm['eps_max_lo'])}, {fmt_up(bkm['eps_max_hi'])}]")
+    print(f"BKM_eps_1_3_fourier_margin_lb = {fmt_down(bkm['four_margin_lo'])}")
+    print(f"BKM_eps_1_3_lowner_margin_lb = {fmt_down(bkm['lown_margin_lo'])}")
+    print(f"BKM_k_plus_at_2 = [{fmt_down(bkm['kp2'][0])}, {fmt_up(bkm['kp2'][1])}]")
+    print(f"BKM_k_minus_at_2 = [{fmt_down(bkm['km2'][0])}, {fmt_up(bkm['km2'][1])}]")
     for lbl in ("k_plus", "k_minus"):
-        ms = [float_str(m[0], 10) for m in bkm["schur_minors"][lbl]]
+        ms = [fmt_down(m[0], 10) for m in bkm["schur_minors"][lbl]]
         print(f"BKM_schur_minors_{lbl}_lb = {ms}")
-    print(f"STL_sinh1_ub = {float_str(stl['sinh1_hi'])} < 32/27 = {float_str(Fraction(32, 27))}")
-    print(f"STL_M1_cube_ub = {float_str(stl['m1_cube_hi'])} < 8")
-    print(f"STL_M2_cube_ub = {float_str(stl['m2_cube_hi'])} < 8")
-    print(f"STL_cosh_half_ub = {float_str(stl['cosh_half_hi'])} < 8000/6859 = {float_str(Fraction(8000, 6859))}")
-    print(f"STL_c1_riem_interval = [{float_str(stl['c1_riem_lo'])}, {float_str(stl['c1_riem_hi'])}]")
-    print(f"STL_eps_1_3_fourier_margin_lb = {stl['four_margin_lb']} ({float_str(stl['four_margin_lb'])})")
-    print(f"STL_eps_1_3_lowner_margin_lb = {stl['lown_margin_lb']} ({float_str(stl['lown_margin_lb'])})")
+    print(f"STL_sinh1_ub = {fmt_up(stl['sinh1_hi'])} < 32/27")
+    print(f"STL_M1_cube_ub = {fmt_up(stl['m1_cube_hi'])} < 8")
+    print(f"STL_M2_cube_ub = {fmt_up(stl['m2_cube_hi'])} < 8")
+    print(f"STL_cosh_half_ub = {fmt_up(stl['cosh_half_hi'])} < 8000/6859")
+    print(f"STL_c1_riem_interval = [{fmt_down(stl['c1_riem_lo'])}, {fmt_up(stl['c1_riem_hi'])}]")
+    print(f"STL_eps_1_3_fourier_margin_lb = {stl['four_margin_lb']} ({fmt_down(stl['four_margin_lb'])})")
+    print(f"STL_eps_1_3_lowner_margin_lb = {stl['lown_margin_lb']} ({fmt_down(stl['lown_margin_lb'])})")
     for (D, roots), coeffs in ext["family_table"].items():
         if D <= 4:
             print(f"EXT_D{D}_roots_{roots} = {[str(x) for x in coeffs]}")
     print("VERIFY_ZERO_FLOAT_ALL_PASS")
     return 0
-
-
-def float_str(q: Fraction, digits: int = 12) -> str:
-    """Format a Fraction to fixed decimal digits using pure integer arithmetic (zero floats)."""
-    sign = "-" if q < 0 else ""
-    q = abs(q)
-    scale = 10 ** digits
-    scaled = (q.numerator * scale) // q.denominator
-    whole = scaled // scale
-    frac = scaled % scale
-    return f"{sign}{whole}.{frac:0{digits}d}"
 
 
 if __name__ == "__main__":
